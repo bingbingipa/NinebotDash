@@ -29,6 +29,7 @@ private final class RenderPipeline {
     private let frameGate = DashboardFrameGate(idleKeepaliveInterval: 0.5)
     private let batteryResolver = BatteryTelemetryResolver()
     private let streamer: NinebotStreamer
+    private let zxMotoOutput: ZxMotoVideoOutput
     private let previewServer: HTTPPreviewServer
     private let sensorProvider: LocationMotionProvider
     private let bleClient: NinebotBLETelemetryClient
@@ -90,6 +91,7 @@ private final class RenderPipeline {
 
     init(
         streamer: NinebotStreamer,
+        zxMotoOutput: ZxMotoVideoOutput,
         previewServer: HTTPPreviewServer,
         sensorProvider: LocationMotionProvider,
         bleClient: NinebotBLETelemetryClient,
@@ -100,6 +102,7 @@ private final class RenderPipeline {
         tileProcessor: DarkMapTileProcessor
     ) {
         self.streamer = streamer
+        self.zxMotoOutput = zxMotoOutput
         self.previewServer = previewServer
         self.sensorProvider = sensorProvider
         self.bleClient = bleClient
@@ -512,7 +515,7 @@ private final class RenderPipeline {
                 screenProfile: curModel.screenProfile
             ) else { return }
             if shouldSendNinebot {
-                streamer.submitFrame(pb)
+                zxMotoOutput.submitFrame(pb)
             }
             if curForeground || needHTTPJPEG {
                 cgImage = renderer.makeCGImage(from: pb)
@@ -645,11 +648,7 @@ final class DashboardController: ObservableObject {
             }
             appendLog("仪表尺寸已切换为：\(dashboardModel.displayName)（\(dashboardModel.specSummary)）", category: "NINEBOT")
             if isStreamingToNinebot {
-                let cleanedIP = targetIP.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !cleanedIP.isEmpty {
-                    pipeline.resetFrameGate()
-                    streamer.start(targetIP: cleanedIP, model: dashboardModel, fps: targetFps)
-                }
+                pipeline.resetFrameGate()
             }
         }
     }
@@ -743,9 +742,6 @@ final class DashboardController: ObservableObject {
             let effective = hasEverConnectedBLE && bleProjectionTriggerEnabled
             bleClient.configureTFTProjection(enabled: effective, mode: bleProjectionMode)
             appendLog("BLE 直启 TFT 投屏（0x23:0x71 白名单）：\(effective ? "已开启（\(bleProjectionMode.shortName)）" : "已关闭（恢复 100% 严格只读）")", category: "BLE")
-            if effective && isStreamingToNinebot && bleState.isConnected {
-                bleClient.requestTFTProjectionStart(mode: bleProjectionMode, resetDashboardExit: true)
-            }
         }
     }
 
@@ -764,6 +760,7 @@ final class DashboardController: ObservableObject {
     @Published var localIP: String = LocalNetworkAddress.preferredIPv4()
     @Published var detectedDashboardWiFi: DetectedDashboardWiFi?
     @Published var streamStats = NinebotStreamStats()
+    @Published var zxMotoStatusText: String = "未投屏"
     @Published var activeTelemetrySource: TelemetrySource = .gpsIMU
     @Published var logs: [String] = []
     @Published var showWelcomeNotice: Bool = false
@@ -855,6 +852,7 @@ final class DashboardController: ObservableObject {
     private lazy var tileProcessor = DarkMapTileProcessor(client: amapClient)
 
     private let streamer = NinebotStreamer()
+    private let zxMotoOutput = ZxMotoVideoOutput()
     private let previewServer = HTTPPreviewServer()
     private let sensorProvider = LocationMotionProvider()
     private let keepAlive = BackgroundKeepAlive()
@@ -888,6 +886,7 @@ final class DashboardController: ObservableObject {
     private lazy var smartBMSClient = SmartBMSBLEClient(transport: bleTransport.bmsChannel)
     private lazy var pipeline = RenderPipeline(
         streamer: streamer,
+        zxMotoOutput: zxMotoOutput,
         previewServer: previewServer,
         sensorProvider: sensorProvider,
         bleClient: bleClient,
@@ -1148,10 +1147,10 @@ final class DashboardController: ObservableObject {
             keepAlive.start()
             appendLog("后台静音保活：\(keepAlive.isRunning ? "已开启" : "开启失败")", category: "SYS")
         }
-        streamer.start(targetIP: cleanedIP, model: dashboardModel, fps: targetFps)
+        zxMotoStatusText = "正在连接 500RR…"
+        zxMotoOutput.start(host: cleanedIP)
 
-        // Permanent feature #2: When valid BLE credentials exist, auto-connect BLE alongside starting cast
-        // (and fire whitelisted 0x23:0x71 start if already connected & experimental switch is ON).
+        // Link BLE telemetry independently; never trigger the Ninebot dashboard projection protocol.
         autoLinkBLEForStreaming()
     }
 
@@ -1179,7 +1178,8 @@ final class DashboardController: ObservableObject {
         wasStreamHeartbeatConnected = false
         pipeline.update(streaming: false)
         isStreamingToNinebot = false
-        streamer.stop()
+        zxMotoOutput.stop()
+        zxMotoStatusText = "未投屏"
         keepAlive.stop()
         sensorProvider.setBackgroundLocationEnabled(false)
         let inBg = UIApplication.shared.applicationState == .background
@@ -1189,10 +1189,8 @@ final class DashboardController: ObservableObject {
         }
         UIApplication.shared.isIdleTimerDisabled = false
         // Decision #1: Send graceful 0x23:0x71 [0x00] exit if active, while keeping BLE telemetry connected.
-        if sendBLEStop && hasEverConnectedBLE && bleProjectionTriggerEnabled && bleState.isConnected && tftProjectionState.isActiveOrStarting {
-            bleClient.requestTFTProjectionStop()
-        }
-        appendLog("已停止九号仪表推流（蓝牙遥测保持当前连接状态）", category: "NINEBOT")
+        // ZxMoto TCP owns projection lifecycle; do not send Ninebot BLE projection stop commands.
+        appendLog("已停止 500RR 投屏（蓝牙遥测保持当前连接状态）", category: "500RR")
     }
 
     func retryExclusivePortRebind() {
@@ -1299,9 +1297,6 @@ final class DashboardController: ObservableObject {
             if isDemoMode {
                 isDemoMode = false
                 appendLog("车辆蓝牙已在线，开始投屏时已切换为实车遥测模式", category: "BLE")
-            }
-            if hasEverConnectedBLE && bleProjectionTriggerEnabled {
-                bleClient.requestTFTProjectionStart(mode: bleProjectionMode, resetDashboardExit: true)
             }
             return
         }
@@ -1774,6 +1769,9 @@ final class DashboardController: ObservableObject {
     /// For ambiguous `192.168.1.x` subnets (which can overlap with home routers), waits for BLE vehicle
     /// authentication before launching UDP streaming to avoid false triggers at home.
     func evaluateDashboardWiFiAutoTrigger(reason: String) {
+        // Ninebot subnet detection is not a valid target selector for 500RR.
+        // Keep the legacy setting/state for compatibility, but disable auto-casting.
+        return
         let detected = LocalNetworkAddress.detectDashboardWiFi(
             wifiIP: LocalNetworkAddress.wifiIPv4(),
             configuredTargetIP: targetIP
@@ -1815,6 +1813,11 @@ final class DashboardController: ObservableObject {
         if lastBlockedAutoTriggerLogKey != nil && lastBlockedAutoTriggerLogKey != key {
             lastBlockedAutoTriggerLogKey = nil
         }
+
+        // 500RR projection must only be started explicitly by the user. The legacy
+        // Ninebot Wi-Fi subnet detector cannot identify a ZxMoto instrument and
+        // its gateway IP must never be used as the 500RR target.
+        return
 
         guard hasEverConnectedBLE && autoConnectAndCastOnDashboardWiFi else { return }
         guard !isStreamingToNinebot else { return }
@@ -1939,6 +1942,13 @@ final class DashboardController: ObservableObject {
     }
 
     private func setupCallbacks() {
+        zxMotoOutput.onState = { [weak self] message in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.zxMotoStatusText = message
+                self.appendLog(message, category: "500RR")
+            }
+        }
         pipeline.onPreviewImage = { [weak self] cg in
             self?.previewStore.image = cg
         }
@@ -2022,20 +2032,8 @@ final class DashboardController: ObservableObject {
                             self.appendLog("车辆蓝牙已认证上线，已自动关闭模拟骑行模式并切换为实车遥测", category: "BLE")
                         }
                     }
-                    if let pendingKey = self.pendingAutoCastWiFiKey,
-                       self.hasEverConnectedBLE,
-                       self.autoConnectAndCastOnDashboardWiFi,
-                       !self.isStreamingToNinebot,
-                       self.userManuallyStoppedForWiFiKey != pendingKey,
-                       self.stoppedByDashboardExitForWiFiKey != pendingKey,
-                       self.detectedDashboardWiFi?.sessionKey == pendingKey {
-                        self.autoTriggeredForWiFiKey = pendingKey
-                        self.pendingAutoCastWiFiKey = nil
-                        self.appendLog("车辆蓝牙已确认在线，自动启动九号仪表投屏", category: "NINEBOT")
-                        self.startNinebotStreaming()
-                    } else if self.isStreamingToNinebot && self.hasEverConnectedBLE && self.bleProjectionTriggerEnabled {
-                        self.bleClient.requestTFTProjectionStart(mode: self.bleProjectionMode, resetDashboardExit: false)
-                    }
+                    // 500RR projection is explicitly controlled over ZxMoto TCP;
+                    // never auto-start it from Ninebot BLE or send Ninebot TFT commands.
                 } else if !newState.isConnected {
                     self.lastObservedDisStatusRaw = nil
                     self.lastObservedVehiclePoweredOn = nil

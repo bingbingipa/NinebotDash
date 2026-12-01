@@ -282,15 +282,15 @@ struct ContentView: View {
 
     private var streamStatusColor: Color {
         if controller.isStreamingToNinebot {
-            if controller.streamStats.unsupportedDashboardDetected { return DS.red }
-            if controller.streamStats.portConflictDetected { return DS.amber }
-            return controller.streamStats.isConnected ? DS.green : DS.amber
+            if controller.zxMotoStatusText.contains("已协商") || controller.zxMotoStatusText.contains("编码器就绪") { return DS.green }
+            if controller.zxMotoStatusText.contains("失败") || controller.zxMotoStatusText.contains("超时") { return DS.red }
+            return DS.amber
         }
         return DS.textTertiary
     }
 
     private var streamStatusTitle: String {
-        controller.isStreamingToNinebot ? controller.streamStats.statusText : "未投屏"
+        controller.isStreamingToNinebot ? controller.zxMotoStatusText : "未投屏"
     }
 
     private var streamStatusDetail: String {
