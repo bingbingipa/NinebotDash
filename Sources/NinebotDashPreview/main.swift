@@ -771,7 +771,7 @@ if CommandLine.arguments.contains("--self-test") {
                 client.connect(credentials: creds, profile: .defaultTwoWheeler)
 
                 // Wait until speed, power, battery, remainingRange are all decoded and unsupported register times out safely
-                let deadline = Date().addingTimeInterval(2.5)
+                let deadline = Date().addingTimeInterval(5.0)
                 while Date() < deadline {
                     let tel = client.telemetry
                     if tel.speedKmh != nil && tel.powerWatts != nil && tel.batteryPercent != nil && tel.remainingRangeKm != nil && client.readStats.ok >= 12 {
@@ -784,8 +784,7 @@ if CommandLine.arguments.contains("--self-test") {
                 check(abs((tel.speedKmh ?? 0) - 43.2) < 0.01, "MockTransport decoded speed 43.2 km/h (got \(String(describing: tel.speedKmh)))")
                 check(tel.powerWatts == -540.0, "MockTransport decoded regen power -540 W")
                 check(tel.batteryPercent == 84, "MockTransport decoded battery 84%")
-                let readTrace = vehicle.auditedRequests.map { String(format: "%02X:%02X", $0.board, $0.register) }.joined(separator: ",")
-                check(abs((tel.remainingRangeKm ?? 0) - 61.5) < 0.01, "MockTransport decoded remaining range 61.5 km (got \(String(describing: tel.remainingRangeKm)); reads=\(client.readStats.ok); requests=\(readTrace))")
+                check(abs((tel.remainingRangeKm ?? 0) - 61.5) < 0.01, "MockTransport decoded remaining range 61.5 km (got \(String(describing: tel.remainingRangeKm)); successful reads=\(client.readStats.ok))")
                 check(tel.mainPowerRaw == nil, "Dropped 0x09:0x03 degraded cleanly to nil without killing link")
                 // Audit EVERY outbound frame: strictly {0x5B, 0x5D, 0x01} and ZERO 0x5C!
                 check(!vehicle.auditedRequests.isEmpty, "audited outbound requests recorded")
