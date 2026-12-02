@@ -140,16 +140,16 @@ public struct DashScreenProfile: Equatable, Sendable {
         return brandOK && sizeOK
     }
 
-    /// Reference Ninebot 5-inch TFT (`848x480`, top status bar `0..48` + upper-right floating box `616..844 x 48..268`).
+    /// Zhangxue 500RR 25 5-inch TFT (`800x400`). The display has no Ninebot status-bar keepout.
     public static let fiveInch = DashScreenProfile(
         id: "5inch",
-        displayName: "九号 5 寸 (848×480)",
-        width: 848.0,
-        height: 480.0,
+        displayName: "张雪 500RR 5 寸 (800×400)",
+        width: 800.0,
+        height: 400.0,
         physicalInches: 5.0,
-        topInset: 48.0,
+        topInset: 0.0,
         floatingAnchor: .topRight,
-        floatingKeepout: NINEBOT_RIGHT_BOX,
+        floatingKeepout: nil,
         brand: .ninebot,
         screenSize: .fiveInch
     )
