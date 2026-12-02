@@ -446,7 +446,7 @@ if CommandLine.arguments.contains("--self-test") {
                     check(false, "render theme \(theme.rawValue)")
                     exit(1)
                 }
-                check(CVPixelBufferGetWidth(pb) == 848 && CVPixelBufferGetHeight(pb) == 480, "848x480 pixel buffer")
+                check(CVPixelBufferGetWidth(pb) == Int(DashScreenProfile.fiveInch.width) && CVPixelBufferGetHeight(pb) == Int(DashScreenProfile.fiveInch.height), "five-inch profile pixel buffer")
                 check(jpg.count > 10_000 && jpg[0] == 0xFF && jpg[1] == 0xD8, "valid JPEG for \(theme.rawValue)")
                 if idx == 0 { sampleJpg = jpg }
                 try encoder.encode(pb, pts: CMTime(value: CMTimeValue(idx), timescale: 30), forceKeyframe: idx == 0)
