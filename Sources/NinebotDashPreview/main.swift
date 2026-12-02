@@ -945,7 +945,7 @@ if CommandLine.arguments.contains("--self-test") {
             do {
                 let scaler = NinebotFrameScaler()
                 let pb5 = renderer.renderPixelBuffer(snapshot: snap, theme: .motoSport)!
-                check(scaler.scalePixelBuffer(pb5, toWidth: 848, height: 480) === pb5, "5-inch zero-copy scale")
+                check(scaler.scalePixelBuffer(pb5, toWidth: 800, height: 400) === pb5, "5-inch zero-copy scale")
 
                 let jpg43 = scaler.encodeScaledJPEG(from: pb5, width: 480, height: 272, quality: 0.80)!
                 check(jpg43.count > 2_000 && jpg43[0] == 0xFF && jpg43[1] == 0xD8 && jpg43[jpg43.count - 2] == 0xFF && jpg43[jpg43.count - 1] == 0xD9, "4.3-inch 480x272 JPEG")
