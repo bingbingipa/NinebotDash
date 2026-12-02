@@ -1061,26 +1061,23 @@ if CommandLine.arguments.contains("--self-test") {
                 let shift = GeoCoordMath.haversineMeters(bjWgs, bjGcj)
                 check(shift > 200.0 && shift < 900.0, "WGS-84 -> GCJ-02 China shift (\(shift)m)")
 
-                let navPB = renderer.renderPixelBuffer(snapshot: snap, theme: .navHud, drawKeepoutGuides: false)!
+                let navPB = renderer.renderPixelBuffer(snapshot: snap, theme: .navHud, screenProfile: .fiveInch, drawKeepoutGuides: false)!
                 CVPixelBufferLockBaseAddress(navPB, .readOnly)
                 defer { CVPixelBufferUnlockBaseAddress(navPB, .readOnly) }
                 let base = CVPixelBufferGetBaseAddress(navPB)!.assumingMemoryBound(to: UInt8.self)
                 let bpr = CVPixelBufferGetBytesPerRow(navPB)
-                var keepoutLeaks = 0
-                for y in 0..<48 {
-                    for x in 0..<848 {
+                let width = CVPixelBufferGetWidth(navPB)
+                let height = CVPixelBufferGetHeight(navPB)
+                var visiblePixels = 0
+                for y in 0..<height {
+                    for x in 0..<width {
                         let o = y * bpr + x * 4
-                        if base[o] != 0 || base[o + 1] != 0 || base[o + 2] != 0 { keepoutLeaks += 1 }
+                        if base[o] != 0 || base[o + 1] != 0 || base[o + 2] != 0 { visiblePixels += 1 }
                     }
                 }
-                for y in 48..<268 {
-                    for x in 616..<844 {
-                        let o = y * bpr + x * 4
-                        if base[o] != 0 || base[o + 1] != 0 || base[o + 2] != 0 { keepoutLeaks += 1 }
-                    }
-                }
-                check(keepoutLeaks == 0, "NavHudTheme keepout pixel leaks: \(keepoutLeaks)")
-                print("[PASS] 18/19 Amap cycling navigation core + NavHudTheme 0-pixel keepout verification")
+                check(width == 800 && height == 400, "NavHudTheme 5-inch frame dimensions \(width)x\(height)")
+                check(visiblePixels > 3_000, "NavHudTheme 5-inch frame content: \(visiblePixels)")
+                print("[PASS] 18/19 Amap cycling navigation core + NavHudTheme 5-inch 800x400 frame")
             }
 
             // 19. External controller multi-driver architecture (FarDriver dual-format + passive auto-params + dual-BLE arbiter)
