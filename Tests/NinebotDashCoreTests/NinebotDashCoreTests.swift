@@ -2621,11 +2621,23 @@ final class NinebotDashCoreTests: XCTestCase {
 
     func testNavHudThemeKeepoutZeroOverlapAndFrameGateNavSensitivity() throws {
         let renderer = DashboardRenderer()
+        // This test exercises the legacy Ninebot 848x480 keepout geometry, not the 500RR 800x400 profile.
+        let legacyNinebotProfile = DashScreenProfile(
+            id: "test-legacy-ninebot-848x480",
+            displayName: "Legacy Ninebot test fixture",
+            width: 848,
+            height: 480,
+            physicalInches: 5.0,
+            topInset: 48,
+            floatingAnchor: .topRight,
+            floatingKeepout: DashRect(x: 616, y: 48, width: 228, height: 220),
+            brand: .ninebot
+        )
         let sim = DemoRideSimulator()
         var snap = TelemetrySnapshot()
         for _ in 0..<80 { snap = sim.advance(dt: 0.04, dashboardConnected: true) }
 
-        let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .navHud, drawKeepoutGuides: false))
+        let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .navHud, screenProfile: legacyNinebotProfile, drawKeepoutGuides: false))
         CVPixelBufferLockBaseAddress(pb, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
         let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
@@ -2703,7 +2715,7 @@ final class NinebotDashCoreTests: XCTestCase {
             remainingDurationSeconds: 780.0,
             simpleMode: true
         )
-        let simplePB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: simpleSnap, theme: .navHud, drawKeepoutGuides: false))
+        let simplePB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: simpleSnap, theme: .navHud, screenProfile: legacyNinebotProfile, drawKeepoutGuides: false))
         CVPixelBufferLockBaseAddress(simplePB, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(simplePB, .readOnly) }
         let simpleBase = try XCTUnwrap(CVPixelBufferGetBaseAddress(simplePB)).assumingMemoryBound(to: UInt8.self)
@@ -2773,7 +2785,7 @@ final class NinebotDashCoreTests: XCTestCase {
             mapHeadingDeg: 90.0,
             upcomingPoints: [NavigationMapPoint(x: 0.0, y: 0.0), NavigationMapPoint(x: 0.0, y: -60.0), NavigationMapPoint(x: 40.0, y: -90.0)]
         )
-        let mapPB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: mapSnap, theme: .navHud, drawKeepoutGuides: false))
+        let mapPB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: mapSnap, theme: .navHud, screenProfile: legacyNinebotProfile, drawKeepoutGuides: false))
         CVPixelBufferLockBaseAddress(mapPB, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(mapPB, .readOnly) }
         let mapBase = try XCTUnwrap(CVPixelBufferGetBaseAddress(mapPB)).assumingMemoryBound(to: UInt8.self)
