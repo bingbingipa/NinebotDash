@@ -7,6 +7,18 @@ import XCTest
 @testable import NinebotDashCore
 
 final class NinebotDashCoreTests: XCTestCase {
+    /// Legacy Ninebot output fixture used by tests that explicitly verify 848x480 and native keep-outs.
+    private let legacyNinebotScreen = DashScreenProfile(
+        id: "test-legacy-ninebot-848x480",
+        displayName: "Legacy Ninebot test fixture",
+        width: 848,
+        height: 480,
+        physicalInches: 5.0,
+        topInset: 48,
+        floatingAnchor: .topRight,
+        floatingKeepout: DashRect(x: 616, y: 48, width: 228, height: 220),
+        brand: .ninebot
+    )
     func testHeartbeatPacketAndReplyParsing() {
         let hb = NinebotPacketizer.makeHeartbeat(counter: 42)
         XCTAssertEqual(hb.count, 20)
@@ -62,7 +74,7 @@ final class NinebotDashCoreTests: XCTestCase {
         }
 
         for (i, theme) in DashboardTheme.allCases.enumerated() {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: theme))
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: theme, screenProfile: legacyNinebotScreen))
             XCTAssertEqual(CVPixelBufferGetWidth(pb), 848)
             XCTAssertEqual(CVPixelBufferGetHeight(pb), 480)
             let cg = try XCTUnwrap(renderer.makeCGImage(from: pb))
@@ -1344,7 +1356,7 @@ final class NinebotDashCoreTests: XCTestCase {
         // 2. Rendered frames keep both native keep-out zones completely empty (pure black) in both modes
         let renderer = DashboardRenderer()
         for snap in [ble, gps] {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .bladeSport))
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .bladeSport, screenProfile: legacyNinebotScreen))
             CVPixelBufferLockBaseAddress(pb, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
             let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
@@ -1418,7 +1430,7 @@ final class NinebotDashCoreTests: XCTestCase {
             bleConnected: true, timestamp: t0.addingTimeInterval(20.0)
         )
         for snap in [ble, redlineBle, gps] {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .kinetikRace))
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .kinetikRace, screenProfile: legacyNinebotScreen))
             CVPixelBufferLockBaseAddress(pb, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
             let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
@@ -1491,7 +1503,7 @@ final class NinebotDashCoreTests: XCTestCase {
             bleConnected: true, timestamp: t0.addingTimeInterval(20.0), maxScaleKmh: 80
         )
         for snap in [ble, redlineBle, gps] {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .virtualCockpit))
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .virtualCockpit, screenProfile: legacyNinebotScreen))
             CVPixelBufferLockBaseAddress(pb, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
             let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
@@ -1591,7 +1603,7 @@ final class NinebotDashCoreTests: XCTestCase {
             bleConnected: true, timestamp: t0.addingTimeInterval(30.0), maxScaleKmh: 80
         )
         for snap in [idle, fast, redline, regen, gps] {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .warpTunnel))
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: snap, theme: .warpTunnel, screenProfile: legacyNinebotScreen))
             CVPixelBufferLockBaseAddress(pb, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
             let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
@@ -1700,7 +1712,7 @@ final class NinebotDashCoreTests: XCTestCase {
         // 3. Pure-CPU FrameScaler (5" zero-copy, 4.3" JPEG 480x272, 7" 1024x600 H.264 Baseline 3.1)
         let renderer = DashboardRenderer()
         let scaler = NinebotFrameScaler()
-        let masterPB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: TelemetrySnapshot(speedKmh: 54.0), theme: .motoSport))
+        let masterPB = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: TelemetrySnapshot(speedKmh: 54.0), theme: .motoSport, screenProfile: legacyNinebotScreen))
         let samePB = try XCTUnwrap(scaler.scalePixelBuffer(masterPB, toWidth: 848, height: 480))
         XCTAssertTrue(samePB === masterPB, "5-inch must stay zero-copy")
 
@@ -3452,9 +3464,9 @@ final class NinebotDashCoreTests: XCTestCase {
 
         let renderer = DashboardRenderer()
         for theme in DashboardTheme.allCases {
-            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: dual.snapshot, theme: theme))
-            XCTAssertEqual(CVPixelBufferGetWidth(pb), 848)
-            XCTAssertEqual(CVPixelBufferGetHeight(pb), 480)
+            let pb = try XCTUnwrap(renderer.renderPixelBuffer(snapshot: dual.snapshot, theme: theme, screenProfile: .fiveInch))
+            XCTAssertEqual(CVPixelBufferGetWidth(pb), 800)
+            XCTAssertEqual(CVPixelBufferGetHeight(pb), 400)
         }
     }
 
@@ -3652,7 +3664,7 @@ final class NinebotDashCoreTests: XCTestCase {
         let stageFullNav = resolveResponsiveStage(ctx: ctxFullNav, policy: .expandHeroWhenNoNav)
         XCTAssertTrue(stageFullNav.navSlot.isVisible)
         XCTAssertEqual(stageFullNav.navSlot.rect.x, 4.0, accuracy: 0.5)
-        XCTAssertEqual(stageFullNav.navSlot.rect.width, 228.0, accuracy: 0.5)
+        XCTAssertEqual(stageFullNav.navSlot.rect.width, 215.2, accuracy: 0.5, "5-inch 800x400 layout must scale the navigation slot proportionally")
         XCTAssertGreaterThan(stageFullNav.upperHeroSlot.rect.minX, stageFullNav.navSlot.rect.maxX)
 
         // 2. Future Vehicle Model with Top-Left Native Keepout + Bottom Dock -> Automatic Right-Side Nav Mirroring!
@@ -3725,6 +3737,10 @@ final class NinebotDashCoreTests: XCTestCase {
                     defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
                     let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
                     let bpr = CVPixelBufferGetBytesPerRow(pb)
+
+                    // Five-inch 500RR has no native keepout. Do not treat ordinary canvas content at (0,0) as a keepout leak.
+                    let hasKeepout = sp.topInset > 0 || sp.bottomInset > 0 || sp.leftInset > 0 || sp.rightInset > 0 || sp.floatingKeepout != nil || !sp.extraKeepouts.isEmpty
+                    guard hasKeepout else { continue }
 
                     // Reference backdrop pixel inside keepout (0,0,0 for dark themes; flat light canvas for light themes)
                     let refB = Int(base[0])
