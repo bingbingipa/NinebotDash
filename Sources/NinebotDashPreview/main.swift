@@ -784,7 +784,8 @@ if CommandLine.arguments.contains("--self-test") {
                 check(abs((tel.speedKmh ?? 0) - 43.2) < 0.01, "MockTransport decoded speed 43.2 km/h (got \(String(describing: tel.speedKmh)))")
                 check(tel.powerWatts == -540.0, "MockTransport decoded regen power -540 W")
                 check(tel.batteryPercent == 84, "MockTransport decoded battery 84%")
-                check(abs((tel.remainingRangeKm ?? 0) - 61.5) < 0.01, "MockTransport decoded remaining range 61.5 km")
+                let readTrace = vehicle.auditedRequests.map { String(format: "%02X:%02X", $0.board, $0.register) }.joined(separator: ",")
+                check(abs((tel.remainingRangeKm ?? 0) - 61.5) < 0.01, "MockTransport decoded remaining range 61.5 km (got \(String(describing: tel.remainingRangeKm)); reads=\(client.readStats.ok); requests=\(readTrace))")
                 check(tel.mainPowerRaw == nil, "Dropped 0x09:0x03 degraded cleanly to nil without killing link")
                 // Audit EVERY outbound frame: strictly {0x5B, 0x5D, 0x01} and ZERO 0x5C!
                 check(!vehicle.auditedRequests.isEmpty, "audited outbound requests recorded")

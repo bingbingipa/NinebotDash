@@ -523,7 +523,13 @@ final class NinebotDashCoreTests: XCTestCase {
         XCTAssertEqual(client.telemetry.speedKmh ?? -1, 43.2, accuracy: 0.01)
         XCTAssertEqual(client.telemetry.powerWatts, -540.0)
         XCTAssertEqual(client.telemetry.batteryPercent, 84)
-        XCTAssertEqual(client.telemetry.remainingRangeKm ?? -1, 61.5, accuracy: 0.01)
+        let readTrace = vehicle.auditedRequests.map { "\(String($0.board, radix: 16)):\(String($0.register, radix: 16))" }.joined(separator: ",")
+        XCTAssertEqual(
+            client.telemetry.remainingRangeKm ?? -1,
+            61.5,
+            accuracy: 0.01,
+            "reads=\(client.readStats.ok); requests=\(readTrace)"
+        )
         XCTAssertNil(client.telemetry.mainPowerRaw)
 
         XCTAssertFalse(vehicle.auditedRequests.isEmpty)
