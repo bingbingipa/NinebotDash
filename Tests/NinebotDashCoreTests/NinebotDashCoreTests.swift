@@ -1642,12 +1642,16 @@ final class NinebotDashCoreTests: XCTestCase {
 
     func testMultiScreenModelsJPEGPacketizerScalerAndKCPLoopback() throws {
         // 1. Model presets & AspectFit geometry
-        XCTAssertEqual(NinebotDashboardModel.fiveInch.defaultIP, "192.168.1.1")
+        XCTAssertEqual(NinebotDashboardModel.fiveInch.defaultIP, "192.168.13.1")
+        XCTAssertEqual(NinebotDashboardModel.fiveInch.width, 800)
+        XCTAssertEqual(NinebotDashboardModel.fiveInch.height, 400)
+        XCTAssertEqual(NinebotDashboardModel.fiveInch.recommendedFps, 30)
         XCTAssertEqual(NinebotDashboardModel.fourThreeInch.defaultIP, "192.168.169.1")
         XCTAssertEqual(NinebotDashboardModel.fourThreeInch.maxFps, 10)
         XCTAssertEqual(NinebotDashboardModel.sevenInch.width, 1024)
         XCTAssertEqual(NinebotDashboardModel.sevenInch.height, 600)
-        XCTAssertTrue(NinebotDashboardModel.isKnownDefaultIP("192.168.1.1"))
+        XCTAssertTrue(NinebotDashboardModel.isKnownDefaultIP("192.168.13.1"))
+        XCTAssertTrue(NinebotDashboardModel.isKnownDefaultIP("192.168.1.1")) // legacy default migrates to 500RR AP
         XCTAssertTrue(NinebotDashboardModel.isKnownDefaultIP("192.168.169.1"))
         XCTAssertFalse(NinebotDashboardModel.isKnownDefaultIP("192.168.50.99"))
 
