@@ -12,6 +12,11 @@ on:
         description: "发布标签（如 v1.4.2；留空则仅运行构建与测试，不创建 GitHub Release）"
         required: false
         default: ""
+      ipa_only:
+        description: "仅构建 iOS IPA，不运行 Android APK job"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -90,6 +95,7 @@ jobs:
             dist/NinebotDash-*-unsigned.ipa.sha256
 
   build-apk:
+    if: ${{ inputs.ipa_only != true }}
     runs-on: ubuntu-latest
     outputs:
       apk_name: ${{ steps.package_apk.outputs.apk_name }}
