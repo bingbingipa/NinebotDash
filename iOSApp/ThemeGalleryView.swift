@@ -113,10 +113,10 @@ private enum GalleryPreviewScreen: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .fiveInch: return "九号 5\""
-        case .fourThreeInch: return "九号 4.3\""
-        case .sevenInch: return "九号 7\""
-        case .zeehoClean: return "极核预适配"
+        case .fiveInch: return "张雪 500RR 5\""
+        case .fourThreeInch: return "500RR 兼容预览"
+        case .sevenInch: return "500RR 宽屏兼容预览"
+        case .zeehoClean: return "其他仪表预览"
         }
     }
 
