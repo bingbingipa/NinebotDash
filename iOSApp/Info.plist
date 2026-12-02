@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>NinebotDash</string>
+	<string>500RR Dash</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,15 +19,15 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.6.0</string>
 	<key>CFBundleVersion</key>
-	<string>23</string>
+	<string>24</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>用于纯离线只读连接九号电动车蓝牙，获取实时车速、功率、电量与续航数据用于仪表展示。</string>
+	<string>用于纯离线只读读取支持的车辆蓝牙遥测数据；张雪 500RR 投屏本身通过仪表 Wi‑Fi 连接。</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于向九号 5 寸仪表推送 H.264 画面（UDP 5012/5013）并在局域网提供 HTTP 实时预览页。</string>
+	<string>用于连接张雪 500RR 仪表的 TCP 视频通道 11111 与时间消息通道 11113，并在局域网提供 HTTP 实时预览页。</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>用于在锁屏或后台骑行时持续采集 GPS 车速、里程、海拔与航向并同步到九号仪表。</string>
+	<string>用于在锁屏或后台骑行时持续采集 GPS 车速、里程、海拔与航向并用于仪表画面。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>用于实时采集 GPS 车速、里程、海拔与航向并显示在九号 5 寸仪表上。</string>
 	<key>NSMotionUsageDescription</key>

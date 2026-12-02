@@ -148,7 +148,7 @@ struct ContentView: View {
                             logsRows
                         }
 
-                        Text("NinebotDash v\(controller.currentAppShortVersion)　开源免费，谨防倒卖")
+                        Text("张雪 500RR 仪表 · NinebotDash v\(controller.currentAppShortVersion)")
                             .font(.caption)
                             .foregroundStyle(DS.textTertiary)
                             .frame(maxWidth: .infinity)
@@ -164,7 +164,7 @@ struct ContentView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     streamActionBar
                 }
-                .navigationTitle("NinebotDash")
+                .navigationTitle("张雪 500RR")
                 .navigationBarTitleDisplayMode(.large)
                 .toolbarBackground(DS.bg, for: .navigationBar)
                 .toolbar {
@@ -295,16 +295,9 @@ struct ContentView: View {
 
     private var streamStatusDetail: String {
         if controller.isStreamingToNinebot {
-            return "目标仪表：\(controller.targetIP)"
+            return "张雪 500RR · 目标地址：\(controller.targetIP) · H.264"
         }
-        if controller.hasEverConnectedBLE, let detected = controller.detectedDashboardWiFi {
-            return "已检测到仪表 Wi-Fi（\(detected.gatewayIP)）"
-                + (controller.hasValidBLECredentials ? "，开始投屏时同步连接蓝牙" : "")
-        }
-        if controller.hasValidBLECredentials && !isBLEKeyInvalid {
-            return "已配置蓝牙凭证，开始投屏时会自动连接车辆"
-        }
-        return "开启仪表投屏后，先上划关闭「九号出行」再点下方按钮"
+        return "先连接张雪 500RR 仪表 Wi‑Fi，再点击下方按钮开始投屏"
     }
 
     private var heroCard: some View {
@@ -397,9 +390,9 @@ struct ContentView: View {
             AlertCard(
                 icon: "exclamationmark.triangle.fill",
                 color: DS.amber,
-                title: "「九号出行」仍在占用投屏通道",
-                message: "仪表可能黑屏、卡顿或断联。\n推荐：后台上划关闭「九号出行」，再点下方按钮重新接管。\n若关闭后车机会退出投屏：先停止投屏，启动本 App 占位后再开官方投屏切回，并在设置中开启「防官方投屏抢屏」。",
-                actionTitle: "重新接管投屏",
+                title: "投屏通道被占用",
+                message: "仪表连接可能不稳定。请确认没有其他投屏应用正在连接，再重试。",
+                actionTitle: "重新连接仪表",
                 actionIcon: "arrow.triangle.2.circlepath",
                 actionForeground: .black,
                 action: { controller.retryExclusivePortRebind() }
@@ -566,7 +559,7 @@ struct ContentView: View {
     private var bleRow: some View {
         let needsSetup = !controller.hasValidBLECredentials && !controller.isBLEActive
         return ListRow(
-            title: "九号车辆蓝牙",
+            title: "蓝牙遥测（九号协议）",
             subtitle: needsSetup ? "未导入凭证，不影响手机测速" : controller.bleState.statusText,
             subtitleColor: bleSubtitleColor,
             icon: "antenna.radiowaves.left.and.right",
@@ -1391,10 +1384,10 @@ private struct WelcomeNoticeOverlay: View {
     let onConfirm: () -> Void
 
     private let steps: [(number: String, title: String, detail: String)] = [
-        ("1", "连接仪表 Wi-Fi", "手机先连上九号仪表发出的 Wi-Fi 热点。"),
-        ("2", "先打开 NinebotDash", "保持官方「九号出行」处于完全关闭状态，先打开本 App。"),
-        ("3", "打开九号出行进投屏", "再打开「九号出行」进入仪表投屏，等待仪表屏幕出现画面。"),
-        ("4", "划掉九号出行并投屏", "仪表出画后，立即在后台彻底划掉「九号出行」，切回本 App 点击「开始投屏」。")
+        ("1", "连接张雪 500RR 仪表 Wi‑Fi", "手机先接入车辆仪表提供的 Wi‑Fi 网络。"),
+        ("2", "设置仪表地址", "在设置的「仪表地址」中填写车辆当前 Wi‑Fi 网关地址。"),
+        ("3", "开始投屏", "回到首页点击「开始投屏到张雪 500RR 仪表」。"),
+        ("4", "确认连接状态", "等待首页显示 ZxMoto 已协商与 H.264 编码器就绪。")
     ]
 
     var body: some View {
@@ -1407,7 +1400,7 @@ private struct WelcomeNoticeOverlay: View {
                     HStack(spacing: 12) {
                         IconTile(systemName: "checkmark.shield.fill", tint: DS.cyan, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("欢迎使用 NinebotDash")
+                            Text("欢迎使用 500RR Dash")
                                 .font(.headline.weight(.bold))
                                 .foregroundStyle(DS.textPrimary)
                             Text("开源免费，首次使用请花 30 秒看完")
@@ -1579,7 +1572,7 @@ private struct SettingsSheet: View {
                         action: onOpenBatterySettings
                     )
                     SettingsNavRow(
-                        title: "九号车辆蓝牙",
+                        title: "蓝牙遥测（九号协议）",
                         subtitle: controller.hasValidBLECredentials
                             ? "已导入凭证，\(controller.bleState.statusText)"
                             : "车辆 SN、离线凭证与车型",
@@ -1600,15 +1593,10 @@ private struct SettingsSheet: View {
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("仪表尺寸")
-                        Picker("仪表尺寸", selection: $controller.dashboardModel) {
-                            ForEach(NinebotDashboardModel.allCases) { model in
-                                Text(model.shortBadge).tag(model)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        Text(controller.dashboardModel.specSummary)
+                        Text("适配车型")
+                        Text("张雪 500RR · 5 寸仪表")
+                            .font(.body.weight(.semibold))
+                        Text("视频通道 TCP 11111；时间与消息通道 TCP 11113。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1646,23 +1634,13 @@ private struct SettingsSheet: View {
                     Toggle(isOn: $controller.keepAliveEnabled) {
                         SettingsLabel(title: "锁屏后台保活", subtitle: "息屏装兜骑行时保持仪表画面不断连", icon: "lock.iphone", tint: Color(hex: 0x0EA5E9))
                     }
-                    if controller.hasEverConnectedBLE {
-                        Toggle(isOn: $controller.autoConnectAndCastOnDashboardWiFi) {
-                            SettingsLabel(
-                                title: "连上仪表 Wi-Fi 自动投屏",
-                                subtitle: "需已保存有效蓝牙凭证；确认车辆在线后自动连蓝牙并开播（防家用路由误触）",
-                                icon: "play.circle.fill",
-                                tint: Color(hex: 0x10B981)
-                            )
-                        }
-                        if let detected = controller.detectedDashboardWiFi {
-                            LabeledContent("已检测到仪表 Wi-Fi", value: detected.gatewayIP)
-                                .font(.caption.monospacedDigit())
-                        }
-                    }
-                    Toggle(isOn: $controller.antiPreemptKeepalive) {
-                        SettingsLabel(title: "防官方投屏抢屏", subtitle: "停车时保持画面持续刷新，避免后台「九号出行」抢回画面", icon: "shield.lefthalf.filled", tint: Color(hex: 0xF59E0B))
-                    }
+                    Text("500RR 视频 TCP：11111 · 时间消息 TCP：11113")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                    Text("连接投屏：请先将手机接入仪表 Wi‑Fi，再点击首页「开始投屏」。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } header: {
                     Text("仪表与投屏")
                 }

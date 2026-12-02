@@ -33,7 +33,7 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
 
     public var displayName: String {
         switch self {
-        case .fiveInch: return "九号 5 寸"
+        case .fiveInch: return "张雪 500RR 5 寸"
         case .fourThreeInch: return "九号 4.3 寸（实验）"
         case .sevenInch: return "九号 7 寸（实验）"
         }
@@ -49,7 +49,7 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
 
     public var shortActionTitle: String {
         switch self {
-        case .fiveInch: return "九号 5 寸仪表"
+        case .fiveInch: return "张雪 500RR 仪表"
         case .fourThreeInch: return "九号 4.3 寸仪表"
         case .sevenInch: return "九号 7 寸仪表"
         }
@@ -107,7 +107,7 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
     public var specSummary: String {
         switch self {
         case .fiveInch:
-            return "主力推荐 · 原生清晰度（默认）"
+            return "张雪 500RR 5 寸 · H.264 视频输出"
         case .fourThreeInch:
             return "实验支持 · 原生紧凑自适应显示"
         case .sevenInch:
