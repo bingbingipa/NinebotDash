@@ -50,8 +50,6 @@ struct ContentView: View {
     @Environment(\.openURL) private var openURL
     @StateObject private var controller = DashboardController()
     @State private var showSettings = false
-    @State private var showBLESettings = false
-    @State private var showControllerSettings = false
     @State private var showBatterySettings = false
     @State private var showNavigationSheet = false
     @State private var showThemeGallery = false
@@ -104,12 +102,6 @@ struct ContentView: View {
                         GroupCard {
                             navigationRow
                             RowDivider()
-                            bleRow
-                            if controller.externalControllerConfig.enabled {
-                                RowDivider()
-                                externalControllerRow
-                            }
-                            RowDivider()
                             batteryRow
                         }
 
@@ -148,7 +140,7 @@ struct ContentView: View {
                             logsRows
                         }
 
-                        Text("张雪 500RR 仪表 · NinebotDash v\(controller.currentAppShortVersion)")
+                        Text("张雪 500RR 仪表 · 500RR Dash v\(controller.currentAppShortVersion)")
                             .font(.caption)
                             .foregroundStyle(DS.textTertiary)
                             .frame(maxWidth: .infinity)
@@ -188,18 +180,10 @@ struct ContentView: View {
                 .sheet(isPresented: $showSettings) {
                     SettingsSheet(
                         controller: controller,
-                        onOpenBLESettings: { presentAfterSettings { showBLESettings = true } },
-                        onOpenControllerSettings: { presentAfterSettings { showControllerSettings = true } },
                         onOpenBatterySettings: { presentAfterSettings { showBatterySettings = true } },
                         onOpenNavigationSettings: { presentAfterSettings { showNavigationSheet = true } },
                         onOpenWelcomeNotice: { presentAfterSettings { controller.reopenWelcomeNotice() } }
                     )
-                }
-                .sheet(isPresented: $showBLESettings) {
-                    BLESettingsView(controller: controller)
-                }
-                .sheet(isPresented: $showControllerSettings) {
-                    ExternalControllerSettingsView(controller: controller)
                 }
                 .sheet(isPresented: $showBatterySettings) {
                     BatterySettingsView(controller: controller)
@@ -559,7 +543,7 @@ struct ContentView: View {
     private var bleRow: some View {
         let needsSetup = !controller.hasValidBLECredentials && !controller.isBLEActive
         return ListRow(
-            title: "蓝牙遥测（九号协议）",
+            title: "车辆蓝牙遥测",
             subtitle: needsSetup ? "未导入凭证，不影响手机测速" : controller.bleState.statusText,
             subtitleColor: bleSubtitleColor,
             icon: "antenna.radiowaves.left.and.right",
@@ -600,7 +584,7 @@ struct ContentView: View {
             return controller.controllerState.statusText
         }()
         return ListRow(
-            title: "外接控制器",
+            title: "车辆控制器",
             subtitle: subtitle,
             subtitleColor: subtitleColor,
             icon: "cpu",
@@ -1544,8 +1528,6 @@ private struct SettingsNavRow: View {
 private struct SettingsSheet: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject var controller: DashboardController
-    let onOpenBLESettings: () -> Void
-    let onOpenControllerSettings: () -> Void
     let onOpenBatterySettings: () -> Void
     let onOpenNavigationSettings: () -> Void
     let onOpenWelcomeNotice: () -> Void
@@ -1571,24 +1553,7 @@ private struct SettingsSheet: View {
                         tint: Color(hex: 0x10B981),
                         action: onOpenBatterySettings
                     )
-                    SettingsNavRow(
-                        title: "蓝牙遥测（九号协议）",
-                        subtitle: controller.hasValidBLECredentials
-                            ? "已导入凭证，\(controller.bleState.statusText)"
-                            : "车辆 SN、离线凭证与车型",
-                        icon: "antenna.radiowaves.left.and.right",
-                        tint: Color(hex: 0x3B82F6),
-                        action: onOpenBLESettings
-                    )
-                    SettingsNavRow(
-                        title: "外接控制器",
-                        subtitle: controller.externalControllerConfig.enabled
-                            ? "\(controller.externalControllerConfig.kind.displayName)，\(controller.controllerState.statusText)"
-                            : "未启用（可与九号蓝牙同时连接）",
-                        icon: "cpu",
-                        tint: Color(hex: 0x8B5CF6),
-                        action: onOpenControllerSettings
-                    )
+
                 }
 
                 Section {
@@ -1606,7 +1571,7 @@ private struct SettingsSheet: View {
                     HStack {
                         Text("仪表地址")
                         Spacer()
-                        TextField(controller.dashboardModel.defaultIP, text: $controller.targetIP)
+                        TextField("192.168.13.1", text: $controller.targetIP)
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.decimalPad)
                             .font(.body.monospacedDigit())
@@ -1616,7 +1581,6 @@ private struct SettingsSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("画面帧率")
                         Picker("画面帧率", selection: $controller.targetFps) {
-                            Text("12").tag(12)
                             Text("15").tag(15)
                             Text("20").tag(20)
                             Text("25").tag(25)
@@ -1741,14 +1705,10 @@ private struct SettingsSheet: View {
     }
 
     private var fpsHint: String {
-        if controller.targetFps > 15 {
-            return "高于 15 FPS 会明显增加仪表画面与车速显示延迟，建议切回 15。"
+        if controller.targetFps >= 30 {
+            return "500RR 默认 30 FPS；如遇 Wi‑Fi 卡顿可降到 25 FPS。"
         }
-        switch controller.dashboardModel {
-        case .fourThreeInch: return "4.3 寸仪表最高自动限制为 10 FPS。"
-        case .sevenInch: return "7 寸仪表最高自动限制为 25 FPS，画面自动等比适配。"
-        default: return "推荐 15 FPS，延迟最低。"
-        }
+        return "500RR 5 寸仪表使用 H.264 TCP 投屏。"
     }
 }
 #endif
