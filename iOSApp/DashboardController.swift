@@ -52,7 +52,7 @@ private final class RenderPipeline {
     private var streaming: Bool = false
     private var antiPreemptKeepalive: Bool = false
     private var appForeground: Bool = true
-    private var targetIP: String = "192.168.1.1"
+    private var targetIP: String = "192.168.13.1"
     private var batteryLevel: Double = 0.85
     private var isCharging: Bool = false
     private var batterySettings: BatterySettingsConfig = .default
@@ -631,7 +631,7 @@ final class DashboardController: ObservableObject {
         }
     }
 
-    @Published var targetIP: String = "192.168.1.1" {
+    @Published var targetIP: String = "192.168.13.1" {
         didSet {
             UserDefaults.standard.set(targetIP, forKey: "nd_target_ip")
             pipeline.update(targetIP: targetIP)
@@ -646,7 +646,7 @@ final class DashboardController: ObservableObject {
             if NinebotDashboardModel.isKnownDefaultIP(targetIP) && targetIP != dashboardModel.defaultIP {
                 targetIP = dashboardModel.defaultIP
             }
-            appendLog("仪表尺寸已切换为：\(dashboardModel.displayName)（\(dashboardModel.specSummary)）", category: "NINEBOT")
+            appendLog("500RR 仪表配置：\(dashboardModel.displayName)（\(dashboardModel.specSummary)）", category: "500RR")
             if isStreamingToNinebot {
                 pipeline.resetFrameGate()
             }
@@ -657,7 +657,7 @@ final class DashboardController: ObservableObject {
         didSet { UserDefaults.standard.set(httpPort, forKey: "nd_http_port") }
     }
 
-    @Published var targetFps: Int = 15 {
+    @Published var targetFps: Int = 30 {
         didSet {
             UserDefaults.standard.set(targetFps, forKey: "nd_fps")
             pipeline.startTimer(fps: targetFps)
@@ -920,28 +920,22 @@ final class DashboardController: ObservableObject {
            let m = NinebotDashboardModel(rawValue: savedModel) {
             dashboardModel = m
         }
-        if let ip = d.string(forKey: "nd_target_ip"), !ip.isEmpty {
+        if let ip = d.string(forKey: "nd_target_ip"), !ip.isEmpty,
+           !NinebotDashboardModel.isKnownDefaultIP(ip) {
             targetIP = ip
         } else {
+            // Migrate the old Ninebot default (192.168.1.1) to the 25款 500RR AP.
             targetIP = dashboardModel.defaultIP
+            d.set(targetIP, forKey: "nd_target_ip")
         }
         if d.object(forKey: "nd_http_port") != nil {
             httpPort = max(1024, min(65535, d.integer(forKey: "nd_http_port")))
         }
         if d.object(forKey: "nd_fps") != nil {
-            let saved = max(12, min(30, d.integer(forKey: "nd_fps")))
-            if !d.bool(forKey: "nd_fps_v8_migrated") && saved >= 25 {
-                targetFps = 15
-                d.set(15, forKey: "nd_fps")
-                d.set(true, forKey: "nd_fps_v8_migrated")
-            } else {
-                targetFps = saved
-                if !d.bool(forKey: "nd_fps_v8_migrated") {
-                    d.set(true, forKey: "nd_fps_v8_migrated")
-                }
-            }
+            targetFps = max(12, min(30, d.integer(forKey: "nd_fps")))
         } else {
-            d.set(true, forKey: "nd_fps_v8_migrated")
+            targetFps = 30
+            d.set(30, forKey: "nd_fps")
         }
         if d.object(forKey: "nd_max_scale") != nil {
             maxScaleKmh = max(40, min(160, d.double(forKey: "nd_max_scale")))
@@ -1122,7 +1116,7 @@ final class DashboardController: ObservableObject {
         refreshLocalIP()
         let cleanedIP = targetIP.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanedIP.isEmpty else {
-            appendLog("请先填写有效的九号仪表 IP 地址（默认 192.168.1.1）", category: "NINEBOT")
+            appendLog("请先填写有效的 500RR 仪表 IP 地址（默认 192.168.13.1）", category: "500RR")
             return
         }
         userManuallyStoppedForWiFiKey = nil
@@ -1377,7 +1371,7 @@ final class DashboardController: ObservableObject {
         discoveredBLEDevices.removeAll()
         discoveredXiaohaReadings.removeAll()
         bleTransport.startScan()
-        appendLog("开始扫描附近九号车辆与小哈锂电广播…", category: "BLE")
+        appendLog("开始扫描附近电池广播…", category: "BLE")
     }
 
     func stopBLEScan() {
@@ -1764,10 +1758,8 @@ final class DashboardController: ObservableObject {
         evaluateDashboardWiFiAutoTrigger(reason: "应用启动")
     }
 
-    /// Switchable feature #1 (iOS): Automatically detects Ninebot dashboard Wi-Fi (`en0` in 192.168.49.x /
-    /// 192.168.169.x / 192.168.1.x or configured target subnet), connects BLE, and starts casting.
-    /// For ambiguous `192.168.1.x` subnets (which can overlap with home routers), waits for BLE vehicle
-    /// authentication before launching UDP streaming to avoid false triggers at home.
+    /// Legacy Ninebot Wi-Fi auto-detection is disabled for this 500RR-only build.
+    /// The 500RR cast target must remain the explicitly configured 192.168.13.1 address.
     func evaluateDashboardWiFiAutoTrigger(reason: String) {
         // Ninebot subnet detection is not a valid target selector for 500RR.
         // Keep the legacy setting/state for compatibility, but disable auto-casting.
@@ -1909,14 +1901,14 @@ final class DashboardController: ObservableObject {
             bmsMeta = "未启用"
         }
         return [
-            ("应用版本", "NinebotDash \(appVersionLabel)"),
+            ("应用版本", "500RR Dash \(appVersionLabel)"),
             ("设备与系统", "\(device.model) · \(device.systemName) \(device.systemVersion)"),
             ("本机 Wi-Fi (en0)", wifi),
             ("全部活跃 IPv4", allIPs.isEmpty ? "无" : allIPs),
-            ("九号目标 IP", "\(targetIP) (UDP 5012/5013)"),
+            ("500RR 仪表 IP", "\(targetIP) (TCP 11111/11113)"),
             ("仪表型号", "\(dashboardModel.displayName) (\(dashboardModel.width)×\(dashboardModel.height) · \(dashboardModel.codec.rawValue))"),
             ("推流状态", "\(stats.statusText) | 运行=\(stats.isRunning) | 心跳=\(stats.isConnected)"),
-            ("端口占用检查", stats.portConflictDetected ? (stats.portConflictMessage ?? "端口被占用") : "正常独占 5012/5013"),
+            ("500RR 通道检查", stats.portConflictDetected ? (stats.portConflictMessage ?? "通道被占用") : "TCP 11111/11113"),
             ("链路自愈与防抢屏", "自愈重建=\(stats.socketRecoveryCount) 次 | 防抢屏5FPS=\(antiPreemptKeepalive ? "开" : "关")\(stats.unsupportedDashboardDetected ? " | 协议拦截=\(stats.unsupportedDashboardMessage ?? "不支持")" : "")"),
             ("自适应流控", String(format: "档位=L%d | 码率上限=%d kbps | RTT=%.1fms | 拥塞跳过=%llu 帧 | 丢旧帧=%llu 帧 | 仪表丢包=%llu 次",
                                 stats.congestionLevel, stats.activeBitrateKbps, stats.currentRttMs,
@@ -2373,10 +2365,10 @@ final class DashboardController: ObservableObject {
             let wifi = LocalNetworkAddress.wifiIPv4() ?? "未连接"
             let allIPs = LocalNetworkAddress.allIPv4().joined(separator: ", ")
             return self.logStore.buildExportText(metadata: [
-                ("应用", "NinebotDash"),
+                ("应用", "500RR Dash"),
                 ("本机 Wi-Fi (en0)", wifi),
                 ("全部活跃 IPv4", allIPs.isEmpty ? "无" : allIPs),
-                ("九号目标 IP", "\(stats.targetIP) (UDP 5012/5013)"),
+                ("500RR 仪表 IP", "\(stats.targetIP) (TCP 11111/11113)"),
                 ("推流状态", "\(stats.statusText) · 帧=\(stats.framesSent) · 包=\(stats.packetsSent)")
             ])
         }
