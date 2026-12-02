@@ -1,6 +1,6 @@
 import Foundation
 
-/// Transport and codec mode used by each Ninebot TFT dashboard hardware family.
+/// Display transport and codec mode used by the supported dashboard targets.
 public enum NinebotTransportCodec: String, Codable, Sendable {
     /// 5-inch TFT: Annex-B H.264 Baseline over RTP/UDP 5012 (1380B payload) + 20B RTCP APP heartbeat on 5013.
     case h264UDP
@@ -10,8 +10,7 @@ public enum NinebotTransportCodec: String, Codable, Sendable {
     case h264KCP
 }
 
-/// Supported Ninebot dashboard screen profiles (aligned with `xmz28/CarWithin`).
-/// Defaults to `.fiveInch` (848x480) to keep zero overhead and full backward compatibility.
+/// Supported dashboard screen profiles. The shipped iOS target is the Zhangxue 500RR 25 model.
 public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, Sendable {
     case fiveInch = "5inch"
     case fourThreeInch = "4.3inch"
@@ -34,8 +33,8 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
     public var displayName: String {
         switch self {
         case .fiveInch: return "张雪 500RR 5 寸"
-        case .fourThreeInch: return "九号 4.3 寸（实验）"
-        case .sevenInch: return "九号 7 寸（实验）"
+        case .fourThreeInch: return "500RR 兼容模式（停用）"
+        case .sevenInch: return "500RR 兼容模式（停用）"
         }
     }
 
@@ -50,14 +49,14 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
     public var shortActionTitle: String {
         switch self {
         case .fiveInch: return "张雪 500RR 仪表"
-        case .fourThreeInch: return "九号 4.3 寸仪表"
-        case .sevenInch: return "九号 7 寸仪表"
+        case .fourThreeInch: return "500RR 仪表"
+        case .sevenInch: return "500RR 仪表"
         }
     }
 
     public var width: Int {
         switch self {
-        case .fiveInch: return 848
+        case .fiveInch: return 800
         case .fourThreeInch: return 480
         case .sevenInch: return 1024
         }
@@ -65,7 +64,7 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
 
     public var height: Int {
         switch self {
-        case .fiveInch: return 480
+        case .fiveInch: return 400
         case .fourThreeInch: return 272
         case .sevenInch: return 600
         }
@@ -79,10 +78,10 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
         }
     }
 
-    /// Default AP gateway IPv4 when connecting over Wi-Fi hotspot (CarWithin verified defaults).
+    /// Default Zhangxue 500RR 25 Wi-Fi AP gateway IPv4 (verified in CarWithin).
     public var defaultIP: String {
         switch self {
-        case .fiveInch: return "192.168.1.1"
+        case .fiveInch: return "192.168.13.1"
         case .fourThreeInch: return "192.168.169.1"
         case .sevenInch: return "192.168.1.1"
         }
@@ -98,7 +97,7 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
 
     public var recommendedFps: Int {
         switch self {
-        case .fiveInch: return 15
+        case .fiveInch: return 30
         case .fourThreeInch: return 10
         case .sevenInch: return 20
         }
@@ -125,10 +124,10 @@ public enum NinebotDashboardModel: String, CaseIterable, Codable, Identifiable, 
     }
 
     /// Returns true if `ip` matches any dashboard model's built-in AP or P2P Direct default IP, so switching models
-    /// can safely switch default IP (`192.168.1.1` <-> `192.168.169.1` <-> `192.168.49.1`) without clobbering custom user IPs.
+    /// can safely migrate legacy defaults without clobbering a custom user IP.
     public static func isKnownDefaultIP(_ ip: String) -> Bool {
         let trimmed = ip.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty || trimmed == "192.168.49.1" || allCases.contains { $0.defaultIP == trimmed }
+        return trimmed.isEmpty || trimmed == "192.168.1.1" || trimmed == "192.168.49.1" || allCases.contains { $0.defaultIP == trimmed }
     }
 
     /// Recommended H.264 target bitrate for the given model and FPS (0 for JPEG-only 4.3-inch).
